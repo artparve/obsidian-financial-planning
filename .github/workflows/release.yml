@@ -4,6 +4,12 @@ on:
     push:
         tags:
             - '*'
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: Existing release tag (x.y.z)
+                required: true
+                type: string
 
 jobs:
     build:
@@ -12,8 +18,16 @@ jobs:
             contents: write
             id-token: write
             attestations: write
+        env:
+            RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         steps:
+            - name: Validate the release tag
+              run: '[[ "$RELEASE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+
             - uses: actions/checkout@v6
+              with:
+                  ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.sha }}
+                  persist-credentials: false
 
             - name: Use Node.js
               uses: actions/setup-node@v6
@@ -28,22 +42,24 @@ jobs:
                   import { readFileSync } from 'node:fs';
                   const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
                   const manifest = read('manifest.json');
-                  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
-                  assert.equal(process.env.GITHUB_REF_NAME, manifest.version);
+                  assert.equal(process.env.RELEASE_TAG, manifest.version);
                   assert.equal(read('package.json').version, manifest.version);
                   assert.equal(read('package-lock.json').version, manifest.version);
                   assert.equal(read('versions.json')[manifest.version], manifest.minAppVersion);
                   JS
+                  git log -1 --format='Building commit %H'
 
             - name: Build and lint the plugin
               run: |
                   npm ci
                   npm run build
                   npm run lint
+                  sha256sum main.js manifest.json styles.css
 
             - name: Attest build provenance
               uses: actions/attest@v4
               with:
+                  create-storage-record: false
                   subject-path: |
                       main.js
                       manifest.json
@@ -53,7 +69,7 @@ jobs:
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
-                  tag="$GITHUB_REF_NAME"
+                  tag="$RELEASE_TAG"
                   notes="$RUNNER_TEMP/financial-planning-release-notes.md"
                   awk -v version="$tag" '/^## / { if (section) exit; section = ($0 == "## " version); next } section' CHANGELOG.md > "$notes"
                   args=(--generate-notes)
