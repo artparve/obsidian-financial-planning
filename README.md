@@ -1,62 +1,55 @@
 # Financial planning
 
-Плагин Obsidian для ведения личного бюджета в Markdown-заметках.
-Сейчас в репозитории минимальный каркас: учёт операций и интерфейс бюджета ещё не реализованы.
+Track a personal budget in local Markdown notes. Manage accounts, income, expenses, and transfers, then review cash flow, balances, category limits, and savings goals.
 
-## Разработка
+[Русская документация](docs/README.ru.md)
 
-Используйте Node.js 22 или 24 и npm.
+## Getting started
 
-```bash
-npm ci
-npm run dev
+The interface is in Russian. On first launch, choose a folder in your vault for your budget files.
+
+1. In the command palette, select **Financial planning: Добавить счёт** to add an account in RUB or USD. You can set an opening balance or leave it at zero.
+2. Select **Financial planning: Добавить расход** or use the wallet icon on the ribbon to record an expense. Enter the amount, category, and account. Use a slash for a subcategory, such as `Groceries/Produce`.
+3. Select **Financial planning: Открыть бюджет** or use the dashboard icon on the ribbon to open the budget journal. Select **Аналитика** for charts and category limits.
+
+The journal supports date, account, and operation filters, search, editing, and deletion. The budget can also open in the right sidebar.
+
+## Transfers and balances
+
+Record transfers from a RUB account to another RUB account or to a USD account. For RUB to USD, enter the amount sent and the amount received. The form calculates the exchange rate and shows the total debit with any RUB fee. Transfer principal moves between accounts, and any fee counts as an expense.
+
+To record an actual balance at the start of a day, open **Аналитика → Остатки → Добавить снимок**. Operations on that day and later are applied to the snapshot. Open **Лимиты и цели** to set recurring monthly category limits or create a savings goal.
+
+## Embed a budget view
+
+Add this code block to a note and open Reading view. Use `summary` for the budget overview, `accounts` for balances, or `operations` for recent entries.
+
+```financial-planning
+summary
 ```
 
-`npm run dev` пересобирает `main.js` при изменении исходников в `src/`.
+## Privacy and storage
 
-## Проверки
+Financial planning works offline. It has no network requests, telemetry, account requirements, or external services. It creates and reads its budget notes within the vault. The selected folder is stored in Obsidian's local plugin settings. Financial records use Markdown and store amounts as integer minor units.
 
-```bash
+## Manual installation
+
+Use Obsidian 1.7.2 or later. Place `main.js`, `manifest.json`, and `styles.css` from the release in `.obsidian/plugins/financial-planning/` within your vault. Enable **Financial planning** in **Settings → Community plugins**.
+
+## Development
+
+Use Node.js 22 or 24 and npm.
+
+```sh
+npm ci
 npm run build
 npm run lint
 ```
 
-Сборка проверяет типы TypeScript и создаёт `main.js` в корне проекта.
-Зависимости и результат сборки не входят в Git.
+The build produces `main.js` in the repository root. Run `npm run dev` for watch mode. The [Russian development guide](docs/README.ru.md#проверка-в-obsidian) also describes the optional test-vault sync.
 
-## Проверка в Obsidian
+Release tags match the version in the manifest. The release workflow builds from the tag, attests the three release files, and creates a GitHub draft release.
 
-Для разработки используйте отдельное тестовое хранилище.
-Скопируйте `main.js` и `manifest.json` в `.obsidian/plugins/financial-planning/`
-внутри этого хранилища и включите **Financial planning** в настройках сторонних плагинов.
-Если появится `styles.css`, копируйте его вместе с ними.
+## License
 
-Для автоматической сборки и копирования в тестовое хранилище запустите:
-
-```bash
-npm run dev:test
-```
-
-Хранилище должно находиться рядом с репозиторием, в папке
-`obsidian-financial-planning-test`, и быть хотя бы раз открыто в Obsidian.
-После каждой успешной сборки команда копирует `main.js`, `manifest.json` и
-`styles.css` (если он есть) в `.obsidian/plugins/financial-planning/` этого хранилища.
-Изменения манифеста и CSS также отслеживаются. Удалённый из проекта CSS удаляется
-и из папки установленного плагина. Остановка — `Ctrl+C`.
-
-После обновления файлов выключите и включите плагин в Obsidian;
-при изменении `manifest.json` перезапустите приложение.
-Как и `npm run dev`, эта команда не проверяет типы: для этого используйте `npm run build`.
-
-Пока плагин не добавляет команд, элементов интерфейса и не изменяет заметки.
-
-## Релизы
-
-`npm version patch`, `npm version minor` или `npm version major` синхронизируют
-версию в `package.json`, `manifest.json` и `versions.json` и создают Git-тег.
-После отправки тега GitHub Actions собирает плагин и создаёт черновик релиза.
-
-## Документация Obsidian
-
-- [Создание плагина](https://docs.obsidian.md/Plugins/Getting+started/Build+a+plugin)
-- [Справочник API](https://docs.obsidian.md/Reference/TypeScript+API)
+[BSD Zero Clause License](LICENSE). The project started from the [Obsidian sample plugin](https://github.com/obsidianmd/obsidian-sample-plugin).

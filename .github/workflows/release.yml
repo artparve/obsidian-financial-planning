@@ -21,30 +21,41 @@ jobs:
                   node-version: 24
                   cache: 'npm'
 
-            - name: Build plugin
+            - name: Verify the release version
+              run: |
+                  node --input-type=module <<'JS'
+                  import assert from 'node:assert/strict';
+                  import { readFileSync } from 'node:fs';
+                  const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
+                  const manifest = read('manifest.json');
+                  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
+                  assert.equal(process.env.GITHUB_REF_NAME, manifest.version);
+                  assert.equal(read('package.json').version, manifest.version);
+                  assert.equal(read('package-lock.json').version, manifest.version);
+                  assert.equal(read('versions.json')[manifest.version], manifest.minAppVersion);
+                  JS
+
+            - name: Build and lint the plugin
               run: |
                   npm ci
                   npm run build
-
-            - name: Check for optional styles
-              id: styles
-              run: |
-                  [ -f styles.css ] && echo "exists=true" >> "$GITHUB_OUTPUT" || echo "exists=false" >> "$GITHUB_OUTPUT"
+                  npm run lint
 
             - name: Attest build provenance
               uses: actions/attest@v4
               with:
                   subject-path: |
                       main.js
-                      ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
+                      manifest.json
+                      styles.css
 
             - name: Create release
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
-                  tag="${GITHUB_REF#refs/tags/}"
-
-                  gh release create "$tag" \
-                    --title="$tag" \
-                    --draft \
-                    main.js manifest.json ${{ steps.styles.outputs.exists == 'true' && 'styles.css' || '' }}
+                  tag="$GITHUB_REF_NAME"
+                  notes="$RUNNER_TEMP/financial-planning-release-notes.md"
+                  awk -v version="$tag" '/^## / { if (section) exit; section = ($0 == "## " version); next } section' CHANGELOG.md > "$notes"
+                  args=(--generate-notes)
+                  if [[ -s "$notes" ]]; then args=(--notes-file "$notes"); fi
+                  gh release create "$tag" --verify-tag --title="$tag" --draft "${args[@]}" main.js manifest.json styles.css

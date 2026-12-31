@@ -2,8 +2,8 @@
 	"id": "financial-planning",
 	"name": "Financial planning",
 	"version": "0.1.0",
-	"minAppVersion": "1.0.0",
-	"description": "Manage your personal budget in Markdown notes.",
+	"minAppVersion": "1.7.2",
+	"description": "Track accounts, spending, transfers, and savings goals in local Markdown notes.",
 	"author": "Artem Parve",
 	"isDesktopOnly": false
 }
