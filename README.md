@@ -42,9 +42,12 @@ Use Node.js 22 or 24 and npm.
 
 ```sh
 npm ci
+npm test
 npm run build
 npm run lint
 ```
+
+The tests cover dates, amounts, budget reports, and Markdown storage through a test vault in memory. Run them with `npm test` without launching Obsidian.
 
 The build produces `main.js` in the repository root. Run `npm run dev` for watch mode. The [Russian development guide](docs/README.ru.md#проверка-в-obsidian) also describes the optional test-vault sync.
 

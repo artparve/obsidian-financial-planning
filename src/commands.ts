@@ -5,7 +5,8 @@ import { limitsFile, readLimits, saveLimit, type Limit } from './finance/limits'
 import { type Currency } from './finance/money';
 import { type Goal } from './finance/planning';
 import { defaultDataRoot, type Account, type Entry, type Payment, type Transfer } from './finance/records';
-import { FinanceSettingsTab, loadFinanceSettings, normalizeFolder, type FinanceSettings } from './settings';
+import { requireDataFolder } from './finance/storage-path';
+import { FinanceSettingsTab, loadFinanceSettings, type FinanceSettings } from './settings';
 import { AnalyticsView, analyticsViewType } from './ui/analytics-view';
 import { BudgetView, budgetViewType, sidebarViewType } from './ui/budget-view';
 import { DataFolderModal } from './ui/data-folder-picker';
@@ -135,10 +136,7 @@ class FinanceController implements FormContext, SurfaceContext {
 
 	saveDataRoot = async (value: string, folder?: TFolder): Promise<void> => {
 		if (this.disposed) throw new Error('Плагин выключен.');
-		const path = normalizeFolder(value);
-		if (!path || path.split('/').some((part) => part.startsWith('.') || /[<>:"|?*]/.test(part))) {
-			throw new Error('Укажите путь к папке внутри хранилища.');
-		}
+		const path = requireDataFolder(value);
 		if (folder && this.app.vault.getFolderByPath(path) !== folder) throw new Error('Папка перемещена или удалена.');
 		if (this.savingDataRoot) throw new Error('Папка уже сохраняется.');
 		this.savingDataRoot = true;

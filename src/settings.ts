@@ -1,4 +1,5 @@
-import { normalizePath, PluginSettingTab, Setting, type Plugin } from 'obsidian';
+import { PluginSettingTab, Setting, type Plugin } from 'obsidian';
+import { normalizeFolder } from './finance/storage-path';
 import { renderDataFolderPicker, type SaveDataFolder } from './ui/data-folder-picker';
 
 export interface FinanceSettings {
@@ -52,13 +53,4 @@ export class FinanceSettingsTab extends PluginSettingTab {
 			});
 		}));
 	}
-}
-
-export function normalizeFolder(value: unknown): string | null {
-	if (typeof value !== 'string') return null;
-	const path = value.trim();
-	if (!path) return '';
-	if (/^(?:[/\\]|[a-z]:)|(?:^|[/\\])\.\.(?:[/\\]|$)/i.test(path)) return null;
-	const normalized = normalizePath(path);
-	return normalized && normalized !== '.' && normalized !== '/' ? normalized : null;
 }
