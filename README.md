@@ -48,7 +48,13 @@ npm run lint
 
 The build produces `main.js` in the repository root. Run `npm run dev` for watch mode. The [Russian development guide](docs/README.ru.md#проверка-в-obsidian) also describes the optional test-vault sync.
 
-Release tags match the version in the manifest. The release workflow builds from the tag, attests the three release files, and creates a GitHub draft release.
+## Releasing
+
+If the release requires a newer Obsidian version, update `minAppVersion` in `manifest.json` first. Run `npm version patch`, `npm version minor`, or `npm version major` to update the version files and create a commit and tag. Push the commit and the tag. The tag must match the manifest version exactly, without a `v` prefix.
+
+The [release workflow](.github/workflows/release.yml) builds from the tag, attests `main.js`, `manifest.json`, and `styles.css`, and attaches all three files to a GitHub draft release. If the tag push did not trigger a build, open **Actions → Release Obsidian plugin → Run workflow** and enter the existing tag.
+
+Verify a downloaded release file with the GitHub CLI. For example, run `gh attestation verify main.js --repo artparve/obsidian-financial-planning`.
 
 ## License
 
