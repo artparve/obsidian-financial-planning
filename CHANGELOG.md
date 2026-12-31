@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.2.0
+
+- Choose an existing vault folder from a searchable list or create a new folder for budget data.
+- Select a different data folder in the plugin settings. Existing notes stay where they are.
+- Find the data folder setting through Obsidian's settings search.
+- Validate transaction dates without locale-dependent parsing and simplify the sidebar styles.
+
 ## 0.1.0
 
 - Start by choosing a folder for local Markdown budget records.

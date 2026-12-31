@@ -6,7 +6,7 @@ Track a personal budget in local Markdown notes. Manage accounts, income, expens
 
 ## Getting started
 
-The interface is in Russian. On first launch, choose a folder in your vault for your budget files.
+The interface is in Russian. On first launch, search for a folder in your vault or select **Создать папку…**. You can choose a different folder in the plugin settings. Existing notes stay where they are.
 
 1. In the command palette, select **Financial planning: Добавить счёт** to add an account in RUB or USD. You can set an opening balance or leave it at zero.
 2. Select **Financial planning: Добавить расход** or use the wallet icon on the ribbon to record an expense. Enter the amount, category, and account. Use a slash for a subcategory, such as `Groceries/Produce`.

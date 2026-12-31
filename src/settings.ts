@@ -1,4 +1,5 @@
 import { normalizePath, PluginSettingTab, Setting, type Plugin } from 'obsidian';
+import { renderDataFolderPicker, type SaveDataFolder } from './ui/data-folder-picker';
 
 export interface FinanceSettings {
 	dataRoot: string;
@@ -13,17 +14,43 @@ export class FinanceSettingsTab extends PluginSettingTab {
 	constructor(
 		plugin: Plugin,
 		private readonly settings: FinanceSettings,
-		private readonly chooseDataRoot: () => void,
+		private readonly saveDataRoot: SaveDataFolder,
 	) {
 		super(plugin.app, plugin);
 	}
 
+	getSettingDefinitions() {
+		return [{
+			name: 'Папка данных',
+			desc: 'Папка для счетов, операций и лимитов бюджета.',
+			render: (setting: Setting) => this.renderStorageSetting(setting),
+		}];
+	}
+
 	display(): void {
-		const { containerEl } = this;
-		containerEl.empty();
-		const storage = new Setting(containerEl).setName('Папка данных')
-			.setDesc(this.settings.dataRoot || 'Выберите папку для счетов, операций и лимитов.');
-		if (!this.settings.dataRoot) storage.addButton((button) => button.setButtonText('Выбрать').onClick(this.chooseDataRoot));
+		this.containerEl.empty();
+		this.renderStorageSetting(new Setting(this.containerEl).setName('Папка данных'));
+	}
+
+	private renderStorageSetting(storage: Setting): void {
+		storage.setClass('fp-data-root-setting');
+		const updateDescription = () => {
+			storage.setDesc(this.settings.dataRoot || 'Выберите папку для счетов, операций и лимитов.');
+			if (this.settings.dataRoot) storage.descEl.createDiv({ text: 'При смене папки заметки остаются на прежнем месте.' });
+		};
+		updateDescription();
+		const picker = storage.settingEl.createDiv({ cls: 'fp-data-root-picker' });
+		storage.addButton((button) => button.setButtonText('Выбрать').onClick(() => {
+			if (picker.childElementCount) return;
+			const close = () => {
+				picker.empty();
+				button.buttonEl.focus();
+			};
+			renderDataFolderPicker(picker, this.app, this.saveDataRoot, close, () => {
+				updateDescription();
+				close();
+			});
+		}));
 	}
 }
 

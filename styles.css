@@ -3,12 +3,13 @@
 	margin-inline: auto;
 }
 
-.fp-view:has(.fp-sidebar) {
+.fp-view.fp-sidebar-view {
 	padding: 0;
 }
 
 .fp-surface,
-.fp-modal {
+.fp-modal,
+.fp-folder-picker {
 	--fp-accent: var(--interactive-accent);
 	--fp-border: var(--background-modifier-border);
 	--fp-layer: var(--background-primary-alt);
@@ -386,6 +387,57 @@ button.fp-account-card[aria-pressed='true'] {
 .fp-form {
 	display: grid;
 	gap: 13px;
+}
+
+.fp-folder-list {
+	max-height: min(18rem, 32vh);
+	overflow-y: auto;
+	border: 1px solid var(--fp-border);
+	border-radius: var(--radius-m);
+	padding: 4px;
+}
+
+.setting-item.fp-data-root-setting {
+	flex-wrap: wrap;
+}
+
+.fp-data-root-picker {
+	flex: 0 0 100%;
+	min-width: 0;
+	margin-top: 12px;
+}
+
+.fp-data-root-picker:empty {
+	display: none;
+}
+
+button.fp-folder-option {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 10px;
+	width: 100%;
+	height: auto;
+	min-height: 34px;
+	padding: 6px 8px;
+	text-align: start;
+	white-space: normal;
+	box-shadow: none;
+	background: transparent;
+}
+
+button.fp-folder-option:hover,
+button.fp-folder-option:focus-visible {
+	background: var(--background-modifier-hover);
+}
+
+.fp-folder-option .fp-button-icon {
+	color: var(--text-muted);
+}
+
+.fp-folder-option .fp-muted {
+	display: block;
+	overflow-wrap: anywhere;
 }
 
 .fp-form-grid {

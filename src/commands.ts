@@ -1,16 +1,15 @@
-import { debounce, Notice, TFolder, type Plugin } from 'obsidian';
+import { debounce, Notice, type Plugin, type TFolder } from 'obsidian';
 import { collectAnalytics, type AnalyticsData } from './finance/analytics-data';
 import { Ledger, type Snapshot } from './finance/ledger';
 import { limitsFile, readLimits, saveLimit, type Limit } from './finance/limits';
 import { type Currency } from './finance/money';
 import { type Goal } from './finance/planning';
-import { newRecordId } from './finance/record-id';
 import { defaultDataRoot, type Account, type Entry, type Payment, type Transfer } from './finance/records';
 import { FinanceSettingsTab, loadFinanceSettings, normalizeFolder, type FinanceSettings } from './settings';
 import { AnalyticsView, analyticsViewType } from './ui/analytics-view';
 import { BudgetView, budgetViewType, sidebarViewType } from './ui/budget-view';
+import { DataFolderModal } from './ui/data-folder-picker';
 import { EntryModal } from './ui/entry-modal';
-import { inputField } from './ui/fields';
 import {
 	createAccountModal, createPaymentModal, createRemovalModal, createTransferModal, type FormContext,
 } from './ui/finance-forms';
@@ -20,7 +19,7 @@ import { createGoalModal, createSnapshotModal } from './ui/planning-forms';
 export async function registerFinanceCommands(plugin: Plugin): Promise<void> {
 	const settings = await loadFinanceSettings(plugin);
 	const controller = new FinanceController(plugin, settings);
-	plugin.addSettingTab(new FinanceSettingsTab(plugin, settings, () => controller.chooseDataRoot()));
+	plugin.addSettingTab(new FinanceSettingsTab(plugin, settings, controller.saveDataRoot));
 	plugin.addCommand({ id: 'add-account', name: 'Добавить счёт', callback: () => controller.addAccount() });
 	plugin.addCommand({ id: 'add-expense', name: 'Добавить расход', callback: controller.expense });
 	plugin.addCommand({ id: 'add-income', name: 'Добавить доход', callback: controller.income });
@@ -54,7 +53,8 @@ class FinanceController implements FormContext, SurfaceContext {
 	readonly ledger: Ledger;
 	private cached?: Promise<Snapshot>;
 	private report?: Promise<AnalyticsData>;
-	private currentModal?: EntryModal;
+	private currentModal?: EntryModal | DataFolderModal;
+	private savingDataRoot = false;
 	private notice?: Notice;
 	private disposed = false;
 	private readonly listeners = new Set<() => void>();
@@ -129,36 +129,28 @@ class FinanceController implements FormContext, SurfaceContext {
 	};
 
 	chooseDataRoot = (after?: () => void): void => {
-		if (this.disposed || this.settings.dataRoot) return;
-		const modal = new EntryModal(this.app, 'Выбрать папку данных', () => this.notify('Папка данных выбрана.'), (form) => {
-			form.createDiv({ cls: 'fp-muted', text: 'В этой папке плагин создаст счета, операции и лимиты. Укажите существующую папку или путь к новой.' });
-			const input = inputField(form, 'Папка данных', defaultDataRoot, 'text', 'Бюджет/Журнал');
-			const id = 'fp-storage-' + newRecordId();
-			const choices = form.createEl('datalist', { attr: { id } });
-			input.setAttribute('list', id);
-			const updateOptions = () => {
-				const query = input.value.toLocaleLowerCase('ru');
-				choices.empty();
-				for (const item of this.app.vault.getAllLoadedFiles().filter((item) => item instanceof TFolder
-					&& item.path !== '/' && item.path.toLocaleLowerCase('ru').includes(query)).slice(0, 25)) {
-					choices.createEl('option', { value: item.path });
-				}
-			};
-			input.oninput = updateOptions;
-			updateOptions();
-			return async () => {
-				const path = normalizeFolder(input.value);
-				if (!path || path.split('/').some((part) => part.startsWith('.') || /[<>:"|?*]/.test(part))) {
-					throw new Error('Укажите путь к папке внутри хранилища.');
-				}
-				await this.ledger.prepareRoot(path);
-				await this.plugin.saveData({ dataRoot: path });
-				this.settings.dataRoot = path;
-				this.refresh();
-				return after;
-			};
-		}, { label: 'Использовать папку', pending: 'Подготовка…', style: 'mod-cta' });
-		this.showModal(modal);
+		if (this.disposed || this.savingDataRoot) return;
+		this.showModal(new DataFolderModal(this.app, this.saveDataRoot, after));
+	};
+
+	saveDataRoot = async (value: string, folder?: TFolder): Promise<void> => {
+		if (this.disposed) throw new Error('Плагин выключен.');
+		const path = normalizeFolder(value);
+		if (!path || path.split('/').some((part) => part.startsWith('.') || /[<>:"|?*]/.test(part))) {
+			throw new Error('Укажите путь к папке внутри хранилища.');
+		}
+		if (folder && this.app.vault.getFolderByPath(path) !== folder) throw new Error('Папка перемещена или удалена.');
+		if (this.savingDataRoot) throw new Error('Папка уже сохраняется.');
+		this.savingDataRoot = true;
+		try {
+			if (!folder) await this.ledger.prepareRoot(path);
+			await this.plugin.saveData({ dataRoot: path });
+			this.settings.dataRoot = path;
+			this.refresh();
+			this.notify('Папка данных выбрана.');
+		} finally {
+			this.savingDataRoot = false;
+		}
 	};
 
 	subscribe = (listener: () => void): (() => void) => {
@@ -196,7 +188,7 @@ class FinanceController implements FormContext, SurfaceContext {
 		this.showModal(modal);
 	}
 
-	private showModal(modal: EntryModal): void {
+	private showModal(modal: EntryModal | DataFolderModal): void {
 		if (this.disposed) return;
 		this.currentModal?.dismiss();
 		this.currentModal = modal;

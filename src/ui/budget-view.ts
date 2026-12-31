@@ -25,6 +25,7 @@ export class BudgetView extends ItemView {
 
 	protected onOpen(): Promise<void> {
 		this.contentEl.addClass('fp-view');
+		if (this.mode === 'sidebar') this.contentEl.addClass('fp-sidebar-view');
 		this.surface = this.addChild(new FinanceSurface(this.contentEl, this.mode, this.context));
 		return Promise.resolve();
 	}

@@ -1,7 +1,7 @@
 {
 	"id": "financial-planning",
 	"name": "Financial planning",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"minAppVersion": "1.7.2",
 	"description": "Track accounts, spending, transfers, and savings goals in local Markdown notes.",
 	"author": "Artem Parve",

@@ -1,4 +1,4 @@
-import { getFrontMatterInfo, moment, parseYaml, type TFile } from 'obsidian';
+import { getFrontMatterInfo, parseYaml, type TFile } from 'obsidian';
 import { isCurrency, type Currency } from './money';
 
 export const defaultDataRoot = 'Financial planning';
@@ -51,11 +51,17 @@ export interface Transfer extends EntryBase {
 export type Entry = Payment | Transfer;
 
 export function localDate(): string {
-	return moment().locale('en').format('YYYY-MM-DD');
+	const today = new Date();
+	const year = String(today.getFullYear()).padStart(4, '0');
+	const month = String(today.getMonth() + 1).padStart(2, '0');
+	const day = String(today.getDate()).padStart(2, '0');
+	return `${year}-${month}-${day}`;
 }
 
 export function isEntryDate(value: unknown): value is string {
-	return typeof value === 'string' && moment(value, 'YYYY-MM-DD', 'en', true).isValid();
+	if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+	const date = new Date(`${value}T00:00:00.000Z`);
+	return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 export function getProperties(content: string): Record<string, unknown> | null {
