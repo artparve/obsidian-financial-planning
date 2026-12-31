@@ -1,9 +1,11 @@
 import { MarkdownRenderChild, setIcon } from 'obsidian';
+import { creditPosition } from '../finance/credit';
 import { type Snapshot } from '../finance/ledger';
 import { formatMoney } from '../finance/money';
 import { overview, type CurrencyTotal } from '../finance/overview';
 import { isMonth } from '../finance/periods';
 import { localDate, type Account, type Entry } from '../finance/records';
+import { renderCreditMetrics } from './credit-analytics';
 import { actionButton, inputField, monthField, selectField } from './fields';
 import { matchesEntry, operationLabels, renderJournal } from './journal';
 
@@ -114,7 +116,8 @@ export class FinanceSurface extends MarkdownRenderChild {
 				};
 			} else heading.createSpan({ cls: 'fp-muted', text: monthFormat.format(new Date(`${this.month}-01T12:00:00`)) });
 			const cards = section.createDiv({ cls: 'fp-total-grid' });
-			for (const total of report.totals) this.renderTotal(cards, total);
+			for (const total of report.totals) this.renderTotal(cards, total, accounts.some((account) =>
+				account.account_kind === 'credit' && account.currency === total.currency));
 			if (!report.totals.length) cards.createDiv({ cls: 'fp-empty', text: 'Создайте счёт, чтобы увидеть сводку.' });
 		}
 
@@ -137,10 +140,10 @@ export class FinanceSurface extends MarkdownRenderChild {
 		this.renderOperations(report.entries);
 	}
 
-	private renderTotal(parent: HTMLElement, total: CurrencyTotal): void {
+	private renderTotal(parent: HTMLElement, total: CurrencyTotal, includesCredit: boolean): void {
 		const card = parent.createDiv({ cls: 'fp-total-card' });
 		const label = card.createDiv({ cls: 'fp-total-label' });
-		label.createSpan({ text: 'Общий остаток' });
+		label.createSpan({ text: includesCredit ? 'Чистый остаток' : 'Общий остаток' });
 		label.createSpan({ cls: 'fp-currency', text: total.currency });
 		card.createDiv({ cls: 'fp-total-value', text: formatMoney(total.balance, total.currency) });
 		const flow = card.createDiv({ cls: 'fp-flow' });
@@ -165,11 +168,15 @@ export class FinanceSurface extends MarkdownRenderChild {
 			},
 		}) : parent.createDiv({ cls: 'fp-account-card' });
 		const icon = card.createSpan({ cls: 'fp-account-icon', attr: { 'aria-hidden': 'true' } });
-		setIcon(icon, account.currency === 'USD' ? 'banknote' : 'credit-card');
+		setIcon(icon, account.account_kind !== 'credit' && account.currency === 'USD' ? 'banknote' : 'credit-card');
 		const info = card.createDiv({ cls: 'fp-account-info' });
 		info.createEl('strong', { text: account.name });
-		info.createDiv({ cls: 'fp-muted', text: account.bank ? `${account.currency} · ${account.bank}` : account.currency });
-		card.createEl('strong', { cls: 'fp-account-balance', text: formatMoney(balance, account.currency) });
+		const details = [account.currency, account.bank, account.account_kind === 'credit' ? 'Кредитка' : ''].filter(Boolean).join(' · ');
+		info.createDiv({ cls: 'fp-muted', text: details });
+		if (account.account_kind === 'credit') {
+			card.addClass('fp-credit-account');
+			renderCreditMetrics(card, creditPosition(account, balance), account.currency);
+		} else card.createEl('strong', { cls: 'fp-account-balance', text: formatMoney(balance, account.currency) });
 		if (isDashboard) {
 			card.onclick = () => {
 				this.filters.account = this.filters.account === account.id ? '' : account.id;
@@ -204,11 +211,11 @@ export class FinanceSurface extends MarkdownRenderChild {
 		if (!this.journal || !this.data) return;
 		const { entries, accounts } = this.data;
 		const all = this.mode === 'dashboard';
-		const names = new Map(accounts.map((account) => [account.id, account.name]));
+		const byId = new Map(accounts.map((account) => [account.id, account]));
 		const query = this.filters.query.trim().toLocaleLowerCase('ru');
 		const visible = all
 			? (monthly ?? entries.filter((entry) => entry.date.startsWith(this.month + '-')))
-				.filter((entry) => matchesEntry(entry, this.filters.account, this.filters.type, query, names))
+				.filter((entry) => matchesEntry(entry, this.filters.account, this.filters.type, query, byId))
 			: entries.slice(0, this.mode === 'sidebar' ? 5 : 10);
 		renderJournal(this.journal, visible, accounts, all ? this.context : null);
 		if (!visible.length) this.journal.createDiv({ cls: 'fp-empty', text: all ? 'За этот период операций нет.' : 'Операций пока нет.' });

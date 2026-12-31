@@ -1,6 +1,6 @@
 import { setIcon } from 'obsidian';
 import { formatMoney, formatRate } from '../finance/money';
-import { type Account, type Entry } from '../finance/records';
+import { type Account, type Entry, type Transfer } from '../finance/records';
 import { actionButton } from './fields';
 
 export const operationLabels = { expense: 'Расход', income: 'Доход', transfer: 'Перевод' } as const;
@@ -15,8 +15,8 @@ export function renderJournal(
 ): void {
 	parent.empty();
 	if (!entries.length) return;
-	const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
-	const name = (id: string) => accountNames.get(id) ?? 'Счёт недоступен';
+	const byId = new Map(accounts.map((account) => [account.id, account]));
+	const name = (id: string) => byId.get(id)?.name ?? 'Счёт недоступен';
 	const list = parent.createEl('ul', { cls: 'fp-journal-list' });
 	for (const entry of entries) {
 		const row = list.createEl('li', { cls: `fp-operation fp-operation-${entry.type}` });
@@ -25,7 +25,7 @@ export function renderJournal(
 
 		const description = row.createDiv({ cls: 'fp-operation-description' });
 		const isTransfer = entry.type === 'transfer';
-		const title = isTransfer ? operationLabels.transfer : entry.category;
+		const title = isTransfer ? transferTitle(entry, byId) : entry.category;
 		description.createEl('strong', { text: title });
 		description.createDiv({
 			cls: 'fp-muted',
@@ -59,12 +59,16 @@ export function renderJournal(
 	}
 }
 
-export function matchesEntry(entry: Entry, account: string, type: string, query: string, names: Map<string, string>): boolean {
+export function matchesEntry(entry: Entry, account: string, type: string, query: string, accounts: ReadonlyMap<string, Account>): boolean {
 	if (type && entry.type !== type) return false;
 	const ids = entry.type === 'transfer' ? [entry.from_account_id, entry.to_account_id] : [entry.account_id];
 	if (account && !ids.includes(account)) return false;
 	if (!query) return true;
-	const description = entry.type === 'transfer' ? 'Перевод' : `${entry.category} ${operationLabels[entry.type]}`;
-	return [description, entry.note, entry.type === 'transfer' ? entry.service : '', ...ids.map((id) => names.get(id) ?? '')]
+	const description = entry.type === 'transfer' ? `${operationLabels.transfer} ${transferTitle(entry, accounts)}` : `${entry.category} ${operationLabels[entry.type]}`;
+	return [description, entry.note, entry.type === 'transfer' ? entry.service : '', ...ids.map((id) => accounts.get(id)?.name ?? '')]
 		.join(' ').toLocaleLowerCase('ru').includes(query);
+}
+
+function transferTitle(entry: Transfer, accounts: ReadonlyMap<string, Account>): string {
+	return accounts.get(entry.to_account_id)?.account_kind === 'credit' ? 'Погашение кредитки' : operationLabels.transfer;
 }

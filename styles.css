@@ -214,6 +214,39 @@ button.fp-danger:hover {
 	font-weight: 650;
 }
 
+.fp-credit-account,
+button.fp-credit-account {
+	flex-wrap: wrap;
+}
+
+.fp-credit-metrics {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+	gap: 8px 14px;
+}
+
+.fp-credit-account .fp-credit-metrics {
+	flex: 1 1 100%;
+	padding-top: 8px;
+	border-top: 1px solid var(--fp-border);
+	font-size: var(--font-ui-small);
+}
+
+.fp-credit-metrics strong {
+	overflow-wrap: anywhere;
+}
+
+.fp-credit-report-row {
+	display: grid;
+	gap: 8px;
+	padding-block: 8px;
+	border-top: 1px solid var(--fp-border);
+}
+
+.fp-credit-fields[hidden] {
+	display: none;
+}
+
 .fp-meter {
 	height: 4px;
 	margin-top: 5px;
@@ -387,6 +420,25 @@ button.fp-account-card[aria-pressed='true'] {
 .fp-form {
 	display: grid;
 	gap: 13px;
+}
+
+.modal-container.fp-mobile-entry {
+	top: var(--fp-entry-top, 0px);
+	bottom: auto;
+	height: var(--fp-entry-height, 100dvh);
+}
+
+.fp-mobile-entry .fp-modal {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	max-height: calc(var(--fp-entry-height, 100dvh) - 16px);
+}
+
+.fp-mobile-entry .fp-modal .modal-content {
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior-y: contain;
 }
 
 .fp-folder-list {

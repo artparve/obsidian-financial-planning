@@ -1,5 +1,5 @@
 import { type AnalyticOperation } from '../finance/analytics-data';
-import { formatMoney } from '../finance/money';
+import { formatMoney, type Currency } from '../finance/money';
 import { dayLabel, monthLabel, shiftMonth } from '../finance/periods';
 import { type ChartOptions, type Point, chartColors, monetaryPoint } from './analytics-chart';
 
@@ -8,19 +8,23 @@ export function renderTransferAnalytics(
 	panel: (parent: HTMLElement, title: string) => HTMLElement,
 	chart: (parent: HTMLElement, options: ChartOptions) => void,
 ): void {
-	const fees = panel(parent, 'Комиссии по месяцам');
 	const transfers = ops.filter((op) => op.type === 'transfer' && op.date.slice(0, 7) <= month);
 	const months = Array.from({ length: 12 }, (_, index) => shiftMonth(month, index - 11));
-	const totals = new Map<string, bigint>();
+	const totals: Record<Currency, Map<string, bigint>> = { RUB: new Map(), USD: new Map() };
 	for (const transfer of transfers) {
-		if (transfer.fee === undefined || transfer.currency !== 'RUB') continue;
+		if (transfer.fee === undefined) continue;
 		const key = transfer.date.slice(0, 7);
-		totals.set(key, (totals.get(key) ?? 0n) + transfer.fee);
+		const currencyTotals = totals[transfer.currency];
+		currencyTotals.set(key, (currencyTotals.get(key) ?? 0n) + transfer.fee);
 	}
-	chart(fees, {
-		labels: months.map(monthLabel), zero: true,
-		series: [{ name: 'Комиссии', color: chartColors.outgoing, style: 'bar', values: months.map((key) => monetaryPoint(totals.get(key) ?? null, 'RUB')) }],
-	});
+	for (const currency of ['RUB', 'USD'] as const) {
+		if (currency === 'USD' && !months.some((key) => totals.USD.has(key))) continue;
+		chart(panel(parent, `Комиссии по месяцам · ${currency}`), {
+			labels: months.map(monthLabel), zero: true,
+			series: [{ name: 'Комиссии', color: chartColors.outgoing, style: 'bar',
+				values: months.map((key) => monetaryPoint(totals[currency].get(key) ?? null, currency)) }],
+		});
+	}
 
 	const conversion = panel(parent, 'Стоимость обмена по сервисам');
 	const converted = transfers.filter((op) => op.currency === 'RUB' && op.credit?.currency === 'USD' && op.fee !== undefined

@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.3.0
+
+- Add RUB and USD credit cards with a credit limit and opening debt. Account cards show current debt and remaining credit.
+- Repay a credit card with a transfer from a regular account. Credit card analytics show current debt and limits, daily debt, and monthly spending and repayments.
+- On mobile, move the description next to the category and keep the focused field visible above the keyboard. Use **Next** to move from the category to the description.
+
 ## 0.2.0
 
 - Choose an existing vault folder from a searchable list or create a new folder for budget data.

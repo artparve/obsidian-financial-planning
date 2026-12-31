@@ -1,4 +1,5 @@
 import { type AnalyticsData } from './analytics-data';
+import { creditDebt } from './credit';
 import { type Currency } from './money';
 import { dayDistance, shiftDay } from './periods';
 import { type Goal } from './planning';
@@ -13,7 +14,9 @@ export function accountBank(account: AnalyticsData['accounts'][number]): string 
 	return account.bank?.trim().toLocaleLowerCase('ru') || 'Без банка';
 }
 
-export function balanceHistory(data: AnalyticsData, ids: Set<string>, start: string, end: string, requireAll = false): BalancePoint[] {
+export function balanceHistory(
+	data: AnalyticsData, ids: Set<string>, start: string, end: string, requireAll = false, metric: 'balance' | 'debt' = 'balance',
+): BalancePoint[] {
 	const selected = data.accounts.filter((account) => ids.has(account.id));
 	const accounts = new Map(selected.map((account) => [account.id, account]));
 	const opening = new Map<string, Map<string, bigint>>();
@@ -82,9 +85,9 @@ export function balanceHistory(data: AnalyticsData, ids: Set<string>, start: str
 		const markers = apply(date);
 		const totals: BalancePoint['totals'] = { RUB: null, USD: null };
 		if (!requireAll || state.size === selected.length) {
-			for (const [id, amount] of state) {
+			for (const [id, balance] of state) {
 				const currency = accounts.get(id)?.currency;
-				if (currency) totals[currency] = (totals[currency] ?? 0n) + amount;
+				if (currency) totals[currency] = (totals[currency] ?? 0n) + (metric === 'debt' ? creditDebt(balance) : balance);
 			}
 		}
 		result.push({ date, totals, markers });

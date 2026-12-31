@@ -12,9 +12,11 @@ export function createSnapshotModal(context: FormContext, accountId = ''): Entry
 		const account = accountField(form, 'Счёт', accounts, accountId || (accounts.length === 1 ? accounts[0]?.id ?? '' : ''));
 		const amount = amountField(form, 'Остаток на начало дня', '', '—');
 		form.createDiv({ cls: 'fp-muted', text: 'Операции за выбранный день учитываются после снимка. Повторный снимок обновит остаток на эту дату.' });
+		const debtHint = form.createDiv({ cls: 'fp-muted', text: 'Укажите долг по кредитке со знаком минус.' });
 		const update = () => {
-			const currency = accounts.find((item) => item.id === account.value)?.currency;
-			amount.unit.setText(currency ? currencySymbols[currency] : '—');
+			const selected = accounts.find((item) => item.id === account.value);
+			amount.unit.setText(selected ? currencySymbols[selected.currency] : '—');
+			debtHint.hidden = selected?.account_kind !== 'credit';
 		};
 		account.onchange = update;
 		update();

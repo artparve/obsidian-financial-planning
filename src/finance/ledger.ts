@@ -1,4 +1,5 @@
 import { getFrontMatterInfo, stringifyYaml, TFile, TFolder, type App } from 'obsidian';
+import { canTransfer } from './credit';
 import { parseMinorUnits, type Currency } from './money';
 import { emptyPlan, planFile, readPlan, writePlan, type Goal, type Planning } from './planning';
 import { newRecordId } from './record-id';
@@ -50,15 +51,20 @@ export class Ledger {
 		};
 	}
 
-	async addAccount(nameInput: string, currency: Currency, balanceInput: string, bank: string): Promise<Account> {
+	async addAccount(nameInput: string, currency: Currency, balanceInput: string, bank: string, credit?: { limit: string }): Promise<Account> {
 		const name = nameInput.trim();
 		if (!name) throw new Error('Введите название счёта.');
 
 		const balance = parseMinorUnits(balanceInput.trim() || '0');
+		if (credit && (balance === null || balance < 0)) throw new Error('Введите начальный долг от нуля с точностью до двух знаков.');
 		if (balance === null) throw new Error('Введите начальный остаток числом с точностью до двух знаков.');
 
 		const id = newRecordId();
-		const data = { type: 'account' as const, id, name, currency, opening_balance_minor: balance, bank: bank.trim() || undefined };
+		const fields = credit ? {
+			account_kind: 'credit' as const, opening_balance_minor: balance === 0 ? 0 : -balance,
+			credit_limit_minor: positiveAmount(credit.limit, 'Введите кредитный лимит больше нуля с точностью до двух знаков.'),
+		} : { account_kind: 'regular' as const, opening_balance_minor: balance };
+		const data = { type: 'account' as const, id, name, currency, bank: bank.trim() || undefined, ...fields };
 		const basename = name.replace(/[^\p{L}\p{N} -]+/gu, ' ').trim().slice(0, 60).trimEnd() || 'Account';
 		const file = await this.createNote(this.writePath(accountsFolder), `${basename} ${currency} ${id.slice(0, 8)}`, data);
 		return { ...data, file };
@@ -82,10 +88,11 @@ export class Ledger {
 		if (!isEntryDate(input.date)) throw new Error('Укажите дату перевода.');
 		const [from, to] = await Promise.all([this.requireAccount(input.from), this.requireAccount(input.to)]);
 		if (from.id === to.id) throw new Error('Выберите два разных счёта.');
-		if (from.currency !== 'RUB') throw new Error('Выберите рублёвый счёт списания.');
+		if (from.account_kind === 'credit') throw new Error('Выберите обычный счёт списания.');
+		if (!canTransfer(from, to)) throw new Error('С долларового счёта можно погасить долларовую кредитку.');
 
-		const outgoing = positiveAmount(input.outgoing, 'Введите сумму перевода в рублях.');
-		const incoming = to.currency === 'RUB' ? outgoing : positiveAmount(input.incoming, 'Введите зачисленную сумму в долларах.');
+		const outgoing = positiveAmount(input.outgoing, 'Введите сумму перевода больше нуля с точностью до двух знаков.');
+		const incoming = to.currency === from.currency ? outgoing : positiveAmount(input.incoming, 'Введите зачисленную сумму в долларах.');
 		const fee = parseMinorUnits(input.fee.trim() || '0');
 		if (fee === null || fee < 0) throw new Error('Введите комиссию от нуля с точностью до двух знаков.');
 

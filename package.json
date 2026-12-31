@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-financial-planning",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Personal budget plugin for Obsidian.",
 	"main": "main.js",
 	"type": "module",

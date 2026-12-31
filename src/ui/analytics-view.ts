@@ -9,6 +9,7 @@ import { type Goal } from '../finance/planning';
 import { localDate } from '../finance/records';
 import { renderCategories } from './category-analytics';
 import { chartColors, monetaryPoint, mountChart, type ChartOptions } from './analytics-chart';
+import { renderCreditAnalytics } from './credit-analytics';
 import { actionButton, monthField, selectField } from './fields';
 import { renderPlan } from './plan-analytics';
 import { renderTransferAnalytics } from './transfer-analytics';
@@ -23,9 +24,10 @@ export interface AnalyticsContext {
 	dashboard(): void;
 	addSnapshot(accountId?: string): void;
 	addGoal(goal?: Goal): void;
+	repayCreditCard(accountId: string): void;
 }
 
-const tabs = ['Категории', 'Денежный поток', 'Остатки', 'Переводы', 'Лимиты и цели'] as const;
+const tabs = ['Категории', 'Денежный поток', 'Остатки', 'Переводы', 'Кредитки', 'Лимиты и цели'] as const;
 type Tab = typeof tabs[number];
 
 export class AnalyticsView extends ItemView {
@@ -111,7 +113,7 @@ export class AnalyticsView extends ItemView {
 			this.category = [];
 			this.render();
 		};
-		if (this.tab === 'Категории' || this.tab === 'Денежный поток' || this.tab === 'Лимиты и цели') {
+		if (this.tab !== 'Остатки' && this.tab !== 'Переводы') {
 			const currency = selectField(filters, 'Валюта');
 			currency.add(new Option('₽ · RUB', 'RUB'));
 			currency.add(new Option('$ · USD', 'USD'));
@@ -135,6 +137,12 @@ export class AnalyticsView extends ItemView {
 				break;
 			case 'Переводы':
 				renderTransferAnalytics(body, data.operations, this.month, this.panel, this.chart);
+				break;
+			case 'Кредитки':
+				renderCreditAnalytics(body, data, {
+					month: this.month, today, currency: this.currency, repay: (accountId) => this.context.repayCreditCard(accountId),
+					panel: this.panel, chart: this.chart,
+				});
 				break;
 			case 'Лимиты и цели':
 				renderPlan(body, data, {

@@ -18,6 +18,8 @@ The journal supports date, account, and operation filters, search, editing, and 
 
 Record transfers from a RUB account to another RUB account or to a USD account. For RUB to USD, enter the amount sent and the amount received. The form calculates the exchange rate and shows the total debit with any RUB fee. Transfer principal moves between accounts, and any fee counts as an expense.
 
+When adding a credit card, specify its credit limit and opening debt. Its account card shows the current debt and remaining credit separately. To make a repayment, transfer from a regular account to the credit card. USD cards can receive repayments from either a RUB or a USD account. Open **Аналитика → Кредитки** to see credit limits, daily debt, and monthly spending and repayments.
+
 To record an actual balance at the start of a day, open **Аналитика → Остатки → Добавить снимок**. Operations on that day and later are applied to the snapshot. Open **Лимиты и цели** to set recurring monthly category limits or create a savings goal.
 
 ## Embed a budget view

@@ -4,7 +4,7 @@ import { Ledger, type Snapshot } from './finance/ledger';
 import { limitsFile, readLimits, saveLimit, type Limit } from './finance/limits';
 import { type Currency } from './finance/money';
 import { type Goal } from './finance/planning';
-import { defaultDataRoot, type Account, type Entry, type Payment, type Transfer } from './finance/records';
+import { defaultDataRoot, type Account, type AccountKind, type Entry, type Payment, type Transfer } from './finance/records';
 import { requireDataFolder } from './finance/storage-path';
 import { FinanceSettingsTab, loadFinanceSettings, type FinanceSettings } from './settings';
 import { AnalyticsView, analyticsViewType } from './ui/analytics-view';
@@ -162,14 +162,15 @@ class FinanceController implements FormContext, SurfaceContext {
 		this.notice = new Notice(message, 2200);
 	};
 
-	addAccount = (onCreated?: (account: Account) => void, currency?: Currency): void =>
-		this.open(createAccountModal(this, onCreated, currency));
+	addAccount = (onCreated?: (account: Account) => void, currency?: Currency, kind?: AccountKind): void =>
+		this.open(createAccountModal(this, onCreated, currency, kind));
 	payment = (type: Payment['type'], previous?: Payment, draft?: Parameters<FormContext['payment']>[2]): void =>
 		this.open(createPaymentModal(this, type, previous, draft));
 	expense = (): void => this.payment('expense');
 	income = (): void => this.payment('income');
 	transfer = (previous?: Transfer, draft?: Parameters<FormContext['transfer']>[1]): void =>
 		this.open(createTransferModal(this, previous, draft));
+	repayCreditCard = (accountId: string): void => this.transfer(undefined, { to: accountId });
 	edit = (entry: Entry): void => {
 		if (entry.type === 'transfer') this.transfer(entry);
 		else this.payment(entry.type, entry);

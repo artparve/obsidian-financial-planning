@@ -9,7 +9,9 @@ export const entryFolders = {
 	transfer: 'Transfers',
 } as const;
 
-export interface Account {
+export type AccountKind = 'regular' | 'credit';
+
+interface AccountBase {
 	type: 'account';
 	id: string;
 	name: string;
@@ -18,6 +20,13 @@ export interface Account {
 	opening_balance_minor: number;
 	file: TFile;
 }
+
+export interface CreditAccount extends AccountBase {
+	account_kind: 'credit';
+	credit_limit_minor: number;
+}
+
+export type Account = (AccountBase & { account_kind: 'regular' }) | CreditAccount;
 
 interface EntryBase {
 	id: string;
@@ -78,8 +87,13 @@ export function getProperties(content: string): Record<string, unknown> | null {
 export function readAccount(file: TFile, data: Record<string, unknown> | null): Account | null {
 	if (data?.type !== 'account' || !isText(data.id) || !isText(data.name) || !isCurrency(data.currency)
 		|| !isMinorUnits(data.opening_balance_minor)) return null;
-	return { type: 'account', id: data.id, name: data.name, currency: data.currency,
+	const account: AccountBase = { type: 'account', id: data.id, name: data.name, currency: data.currency,
 		opening_balance_minor: data.opening_balance_minor, file, bank: textField(data.bank) };
+	if (data.account_kind === 'credit') {
+		const limit = data.credit_limit_minor;
+		return isMinorUnits(limit) && limit > 0 ? { ...account, account_kind: 'credit', credit_limit_minor: limit } : null;
+	}
+	return data.account_kind === undefined || data.account_kind === 'regular' ? { ...account, account_kind: 'regular' } : null;
 }
 
 export function readEntry(file: TFile, data: Record<string, unknown> | null): Entry | null {
@@ -93,11 +107,11 @@ export function readEntry(file: TFile, data: Record<string, unknown> | null): En
 			spending_kind: data.spending_kind === 'fixed' || data.spending_kind === 'variable' ? data.spending_kind : undefined };
 	}
 	if (type !== 'transfer' || !isText(data.from_account_id) || !isText(data.to_account_id)
-		|| data.from_account_id === data.to_account_id || data.from_currency !== 'RUB' || !isCurrency(data.to_currency)
+		|| data.from_account_id === data.to_account_id || !isCurrency(data.from_currency) || !isCurrency(data.to_currency)
 		|| !isMinorUnits(data.from_amount_minor) || data.from_amount_minor <= 0
 		|| !isMinorUnits(data.to_amount_minor) || data.to_amount_minor <= 0
 		|| !isMinorUnits(data.fee_minor) || data.fee_minor < 0
-		|| (data.to_currency === 'RUB' && data.from_amount_minor !== data.to_amount_minor)) return null;
+		|| (data.from_currency === data.to_currency ? data.from_amount_minor !== data.to_amount_minor : data.from_currency !== 'RUB')) return null;
 	return { type, id, date, file, from_account_id: data.from_account_id, to_account_id: data.to_account_id,
 		from_currency: data.from_currency, to_currency: data.to_currency, from_amount_minor: data.from_amount_minor,
 		to_amount_minor: data.to_amount_minor, fee_minor: data.fee_minor, note: textField(data.note), service: textField(data.service) };

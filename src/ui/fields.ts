@@ -47,7 +47,7 @@ export function fillAccounts(select: HTMLSelectElement, accounts: Account[], sel
 	select.add(new Option('Выберите счёт', ''));
 	for (const item of accounts) {
 		const duplicate = accounts.some((other) => other !== item && other.name === item.name && other.currency === item.currency);
-		const label = `${item.name} · ${item.currency}`;
+		const label = `${item.name} · ${item.currency}${item.account_kind === 'credit' ? ' · Кредитка' : ''}`;
 		select.add(new Option(duplicate ? `${label} · ${item.id.slice(-8)}` : label, item.id));
 	}
 	select.value = accounts.some((item) => item.id === selected) ? selected : '';
